@@ -19,9 +19,10 @@ This repository is intentionally focused: one model, one task, one pipeline.
 ### Expected Token File Format
 `train.py` accepts either a single `.pt` file or a directory of `.pt` files. Each file should be created by `torch.save` with one of these formats:
 - Dict with keys `tok1` and `tok2`
+- Dict with keys `tokens_1` and `tokens_2` (your tokenizer output format)
 - Tuple `(tok1, tok2)`
 
-Both tensors must be the same length and contain integer token IDs in `[0, 2047]`.
+Both tensors must be the same length and contain integer token IDs in `[0, 2047]`. 2D token arrays are flattened into a 1D sequence (equivalent to `ravel()`).
 
 ## Modeling Approach
 - Transformer decoder (GPT‑style) for causal modeling.

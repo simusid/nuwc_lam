@@ -41,10 +41,14 @@ class TokenPairDataset(Dataset):
 def load_token_pairs(path: str) -> Tuple[torch.Tensor, torch.Tensor]:
     obj = torch.load(path, map_location="cpu")
     if isinstance(obj, dict):
-        if "tok1" not in obj or "tok2" not in obj:
-            raise KeyError("Expected keys 'tok1' and 'tok2' in token file")
-        tok1 = obj["tok1"]
-        tok2 = obj["tok2"]
+        if "tok1" in obj and "tok2" in obj:
+            tok1 = obj["tok1"]
+            tok2 = obj["tok2"]
+        elif "tokens_1" in obj and "tokens_2" in obj:
+            tok1 = obj["tokens_1"]
+            tok2 = obj["tokens_2"]
+        else:
+            raise KeyError("Expected keys 'tok1'/'tok2' or 'tokens_1'/'tokens_2' in token file")
     elif isinstance(obj, (tuple, list)) and len(obj) == 2:
         tok1, tok2 = obj
     else:
