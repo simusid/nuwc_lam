@@ -79,6 +79,12 @@ Key CLI flags:
 - `--d-model`, `--n-heads`, `--n-layers` model size
 - `--val-split` fraction for validation
 - `--save-dir` checkpoint output directory
+- `--log-dir` TensorBoard log directory
+
+TensorBoard:
+```bash
+tensorboard --logdir runs
+```
 
 Checkpoints:
 - `checkpoints/last.pt` latest epoch

@@ -6,6 +6,7 @@ from typing import Dict
 import torch
 import torch.nn.functional as F
 from torch.utils.data import DataLoader, Subset
+from torch.utils.tensorboard import SummaryWriter
 
 from lam.data import TokenPairDataset, load_token_pairs_from_path
 from lam.metrics import topk_accuracy
@@ -29,6 +30,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--val-split", type=float, default=0.05)
     p.add_argument("--log-every", type=int, default=50)
     p.add_argument("--save-dir", default="checkpoints")
+    p.add_argument("--log-dir", default="runs")
     p.add_argument("--device", default=None, help="cuda, mps, or cpu")
     p.add_argument("--seed", type=int, default=1337)
     p.add_argument("--resume", default=None, help="Path to checkpoint to resume")
@@ -133,6 +135,8 @@ def main() -> None:
     model = DualCodebookTransformer(cfg).to(device)
 
     optim = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
+    writer = SummaryWriter(log_dir=args.log_dir)
+    writer.add_text("config", str(vars(args)))
 
     start_epoch = 0
     if args.resume:
@@ -158,6 +162,14 @@ def main() -> None:
                     f"acc1@1={out['acc1@1']:.4f} acc2@1={out['acc2@1']:.4f} "
                     f"time={elapsed:.1f}s"
                 )
+                global_step = epoch * len(train_loader) + step_idx
+                writer.add_scalar("train/loss", out["loss"], global_step)
+                writer.add_scalar("train/loss1", out["loss1"], global_step)
+                writer.add_scalar("train/loss2", out["loss2"], global_step)
+                writer.add_scalar("train/acc1@1", out["acc1@1"], global_step)
+                writer.add_scalar("train/acc1@5", out["acc1@5"], global_step)
+                writer.add_scalar("train/acc2@1", out["acc2@1"], global_step)
+                writer.add_scalar("train/acc2@5", out["acc2@5"], global_step)
                 t0 = time.time()
 
         val_metrics = None
@@ -167,6 +179,13 @@ def main() -> None:
                 "val "
                 + " ".join([f"{k}={v:.4f}" for k, v in val_metrics.items()])
             )
+            writer.add_scalar("val/loss", val_metrics["loss"], epoch + 1)
+            writer.add_scalar("val/loss1", val_metrics["loss1"], epoch + 1)
+            writer.add_scalar("val/loss2", val_metrics["loss2"], epoch + 1)
+            writer.add_scalar("val/acc1@1", val_metrics["acc1@1"], epoch + 1)
+            writer.add_scalar("val/acc1@5", val_metrics["acc1@5"], epoch + 1)
+            writer.add_scalar("val/acc2@1", val_metrics["acc2@1"], epoch + 1)
+            writer.add_scalar("val/acc2@5", val_metrics["acc2@5"], epoch + 1)
 
         save_checkpoint(os.path.join(args.save_dir, "last.pt"), model, optim, epoch + 1, args, val_metrics["loss"] if val_metrics else float("inf"))
         if val_metrics and val_metrics["loss"] < best_val:
@@ -174,6 +193,7 @@ def main() -> None:
             save_checkpoint(os.path.join(args.save_dir, "best.pt"), model, optim, epoch + 1, args, best_val)
 
     print("done")
+    writer.close()
 
 
 if __name__ == "__main__":
